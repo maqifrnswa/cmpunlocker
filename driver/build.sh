@@ -6,6 +6,9 @@ mapfile -t SUPPORTED_VERSIONS < <(grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' "${SCRIPT_D
 DEFAULT_VERSION="${SUPPORTED_VERSIONS[0]:-}"
 VERSION="${CMPUNLOCKER_DRIVER_VERSION:-${DEFAULT_VERSION}}"
 PATCH_DIR="${SCRIPT_DIR}/patches"
+# Per-version overlay: patches/<major>/ORDER overrides the default order and
+# patches/<major>/<name> overrides a single patch for that driver line.
+PATCH_DIR_VER="${PATCH_DIR}/${VERSION%%.*}"
 BUILD_ROOT="${CMPUNLOCKER_BUILD_DIR:-${SCRIPT_DIR}/.build}"
 SRC_NAME="open-gpu-kernel-modules-${VERSION}"
 SRC_DIR="${BUILD_ROOT}/${SRC_NAME}"
@@ -35,6 +38,14 @@ version_supported() {
     return 1
 }
 
+DRY_RUN=0
+for arg in "$@"; do
+    case "${arg}" in
+        --dry-run) DRY_RUN=1 ;;
+        *) die "Unknown argument: ${arg} (only --dry-run is supported)" ;;
+    esac
+done
+
 [[ "${EUID}" -eq 0 ]] || die "Run as root: sudo ${SCRIPT_DIR}/build.sh"
 [[ -n "${VERSION}" ]] || die "No driver version set (driver/VERSION empty and CMPUNLOCKER_DRIVER_VERSION unset)"
 version_supported "${VERSION}" || die "Unsupported driver version '${VERSION}' (supported: ${SUPPORTED_VERSIONS[*]})"
@@ -62,9 +73,17 @@ PATCH_ORDER=(
     ecc-reporting.patch
     kernel-7-cxl.patch
 )
+if [[ -f "${PATCH_DIR_VER}/ORDER" ]]; then
+    mapfile -t PATCH_ORDER < <(grep -v -E '^[[:space:]]*(#|$)' "${PATCH_DIR_VER}/ORDER")
+    info "Patch order for ${VERSION}: ${PATCH_DIR_VER}/ORDER (${#PATCH_ORDER[@]} patches)"
+fi
 PATCH_FILES=()
 for name in "${PATCH_ORDER[@]}"; do
-    p="${PATCH_DIR}/${name}"
+    if [[ -n "${PATCH_DIR_VER}" && -f "${PATCH_DIR_VER}/${name}" ]]; then
+        p="${PATCH_DIR_VER}/${name}"
+    else
+        p="${PATCH_DIR}/${name}"
+    fi
     [[ -f "${p}" ]] || die "Missing patch: ${p}"
     PATCH_FILES+=("${p}")
 done
@@ -173,6 +192,10 @@ PY
 fi
 
 cd "${SRC_DIR}"
+if [[ "${DRY_RUN}" -eq 1 ]]; then
+    ok "Dry run: patches applied and geometry verified; stopping before build/install"
+    exit 0
+fi
 mkdir -p "${INSTALL_MOD_DIR}"
 printf '%s\n' "${VERSION}" > "${INSTALL_MOD_DIR}/driver_version"
 printf '%s\n' "${PROFILE}" > "${INSTALL_MOD_DIR}/card_profile"

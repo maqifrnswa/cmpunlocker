@@ -27,7 +27,33 @@ def versions():
     return [v for v in lines if re.fullmatch(r"\d+\.\d+\.\d+", v)]
 
 
-def patch_order():
+def patch_dir():
+    return ROOT / "driver" / "patches"
+
+
+def version_order(version):
+    """Per-version patch order from driver/patches/<major>/ORDER, or None."""
+    order = patch_dir() / version.split(".")[0] / "ORDER"
+    if not order.is_file():
+        return None
+    return [l.strip() for l in order.read_text().splitlines()
+            if l.strip() and not l.strip().startswith("#")]
+
+
+def patch_path(name, version=None):
+    """Resolve a patch name, preferring the per-version overlay."""
+    if version is not None:
+        overlay = patch_dir() / version.split(".")[0] / name
+        if overlay.is_file():
+            return overlay
+    return patch_dir() / name
+
+
+def patch_order(version=None):
+    if version is not None:
+        order = version_order(version)
+        if order is not None:
+            return order
     text = (ROOT / "driver" / "build.sh").read_text()
     m = re.search(r"PATCH_ORDER=\(\n(.*?)\n\)", text, re.S)
     assert m, "PATCH_ORDER not found in driver/build.sh"

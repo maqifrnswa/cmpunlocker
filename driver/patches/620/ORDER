@@ -1,0 +1,15 @@
+# patch order for the 620.x driver line
+sec2-postbl-plm-ss-cfg.patch
+booter-verify.patch
+late-pma.patch
+bar0-pramin-clamp.patch
+ce-scrub-workarounds.patch
+persistent-sw-state.patch
+pcie-gen2.patch
+pcie-gen2-probe-retrain.patch
+name-string.patch
+bar1-resize-unlock.patch
+cmp-sku-mask.patch
+ecc-enable.patch
+ecc-fbpa-static.patch
+ecc-reporting.patch

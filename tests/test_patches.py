@@ -33,13 +33,25 @@ def test_patch_order_covers_patch_dir():
 
 
 @pytest.mark.parametrize("version", VERSIONS)
+def test_version_overlay(version):
+    overlay = repo.version_order(version)
+    if overlay is None:
+        pytest.skip("no per-version patch set for %s" % version)
+    assert set(overlay) <= set(ORDER), set(overlay) - set(ORDER)
+    for name in overlay:
+        assert repo.patch_path(name, version).is_file(), name
+    extra = set(p.name for p in (PATCHES / version.split(".")[0]).glob("*.patch")) - set(overlay)
+    assert not extra, "overlay patches not listed in ORDER: %s" % sorted(extra)
+
+
+@pytest.mark.parametrize("version", VERSIONS)
 def test_patches_apply(version):
     assert shutil.which("patch"), "GNU patch is not installed"
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["tar", "-xzf", str(tarball(version)), "-C", tmp], check=True)
         src = pathlib.Path(tmp, "open-gpu-kernel-modules-" + version)
         assert src.is_dir(), os.listdir(tmp)
-        for name in ORDER:
-            r = subprocess.run(["patch", "-p1", "-i", str(PATCHES / name)], cwd=src,
-                               stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        for name in repo.patch_order(version):
+            r = subprocess.run(["patch", "-p1", "-i", str(repo.patch_path(name, version))],
+                               cwd=src, stdin=subprocess.DEVNULL, capture_output=True, text=True)
             assert r.returncode == 0, "%s on %s:\n%s%s" % (name, version, r.stdout, r.stderr)

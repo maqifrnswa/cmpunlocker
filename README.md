@@ -51,7 +51,7 @@ Below are memory and performance results after applying the unlock:
 - Linux (x86-64)
 - Root access
 - NVIDIA CMP 170HX
-- **nvidia-open 610.xx.xx+ already installed** (libs + firmware)
+- **nvidia-open already installed** (libs + firmware) — a release listed in `driver/VERSION` (610.x, 615.x, 620.x). Ports for a new driver line live in `driver/patches/<major>/`, see `docs/DRIVER-PORTS.md`
 - Kernel headers matching the running kernel (`linux-headers-$(uname -r)` / `kernel-devel`)
 - Secure Boot disabled (patched modules are unsigned)
 - Network access on first install (downloads matching stock `open-gpu-kernel-modules` sources)
