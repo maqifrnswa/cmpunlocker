@@ -27,8 +27,9 @@ before `make`/install. Use it to check a port without touching modules.
 
 ## 615 -> 620 (2026-12-10)
 
-Measured against `open-gpu-kernel-modules` 620.85.02: 13 of 15 patches apply
-untouched. Three changes are needed, all in `driver/patches/620/`:
+Measured against `open-gpu-kernel-modules` **620.73.04** and **620.85.02**: 13 of 15
+patches apply untouched on both (the `pcie-gen2` insertion lands at fuzz 1, same as
+before). Three changes are needed, all in `driver/patches/620/`:
 
 1. **`kernel-7-cxl.patch` is native in 620** (`NV_CXL_INIT_SUPPORTED` is already
    in `kernel-open/common/inc/nv-linux.h`), so the reversed patch is dropped via
@@ -57,7 +58,7 @@ instead of rewriting `cfg1Value` / `lmrValue` / `targetFbBytes`.
 ## Status
 
 Compile-verified only: with the 620 overlay the tree builds against
-Linux 7.0.0-48 with no errors (one pre-existing `unused variable 'devId'`
-warning in `kernel_gsp.c`). The unlock itself — BAR1 resize, 64 GB FB, ECC,
-Gen2 retrain — has **not** been exercised on a 620 driver yet; `verify.sh` after
-a cold reboot is the gate.
+Linux 7.0.0-48 with no errors on both 620.73.04 and 620.85.02 (one pre-existing
+`unused variable 'devId'` warning in `kernel_gsp.c`). The unlock itself — BAR1
+resize, 64 GB FB, ECC, Gen2 retrain — has **not** been exercised on a 620
+driver yet; `verify.sh` after a cold reboot is the gate.
